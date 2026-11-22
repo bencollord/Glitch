@@ -1,7 +1,28 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Glitch.Functional;
 
 public static partial class ResultExtensions
 {
+    extension<T, E>(Result<T, E> source)
+    {
+        public bool IsOkayAnd(Func<T, bool> predicate) => source.Match(predicate, false);
+
+        public bool IsFailOr(Func<T, bool> predicate) => source.Match(predicate, true);
+
+        public bool IsOkay([MaybeNullWhen(false)] out T value)
+        {
+            value = source.UnwrapOrDefault();
+            return source.IsOkay;
+        }
+
+        public bool IsFail([MaybeNullWhen(false)] out E error)
+        {
+            error = source.UnwrapErrorOrDefault();
+            return source.IsFail;
+        }
+    }
+
     extension<T, E>(Result<Result<T, E>, E> source)
     {
         public Result<T, E> Flatten() => source.AndThen(Identity);

@@ -11,6 +11,8 @@ public static partial class Result
 
     public static Okay<T> Okay<T>(T value) => new(value);
 
+    public static Result<T, E> Okay<T, E>() where T : new() => Okay<T>();
+
     public static Result<T, E> Okay<T, E>(T value) => Okay(value);
     
     public static Fail<E> Fail<E>(E error) => new(error);

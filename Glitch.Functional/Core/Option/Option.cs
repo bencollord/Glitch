@@ -1,5 +1,6 @@
 using Glitch.Functional.Errors;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace Glitch.Functional;
 
@@ -9,7 +10,7 @@ namespace Glitch.Functional;
 /// where the failure case is <see cref="Option.None"/>.
 /// </summary>
 /// <typeparam name="T"></typeparam>
-public readonly union Option<T>(Nothing, Just<T>)
+public readonly partial struct Option<T>
     : IEquatable<Option<T>>,
       IComparable<Option<T>>,
       IMaybe<T>

@@ -1,3 +1,6 @@
+using Glitch.Functional.Errors;
+using System.Diagnostics.CodeAnalysis;
+
 namespace Glitch.Functional;
 
 public readonly union Result<T, E>(Okay<T>, Fail<E>) : IResult<T, E>, IMaybe<T>
@@ -87,6 +90,20 @@ public readonly union Result<T, E>(Okay<T>, Fail<E>) : IResult<T, E>, IMaybe<T>
     /// <param name="bind"></param>
     /// <returns></returns>
     public Result<TResult, E> AndThen<TResult>(Func<T, Result<TResult, E>> bind) =>
+        this switch
+        {
+            Okay<T>(var val) => bind(val),
+            Fail<E> err => err
+        };
+
+    public Result<TResult, E> AndThen<TResult>(Func<T, Okay<TResult>> bind) =>
+        this switch
+        {
+            Okay<T>(var val) => bind(val),
+            Fail<E> err => err
+        };
+
+    public Result<T, E> AndThen(Func<T, Fail<E>> bind) =>
         this switch
         {
             Okay<T>(var val) => bind(val),
@@ -252,6 +269,54 @@ public readonly union Result<T, E>(Okay<T>, Fail<E>) : IResult<T, E>, IMaybe<T>
             Okay<T>(var val) => $"Okay({val})",
             Fail<E>(var err) => $"Fail({err})",
         };
+
+    public T Unwrap() => Match(
+            okay: Identity,
+            err => err switch
+            {
+                Exception ex => throw ex,
+                Error er => er.Throw<T>(),
+                _ => Error.BadUnwrap(err).Throw<T>()
+            });
+
+    public E UnwrapError() => Match(val => Error.BadUnwrap(val).Throw<E>(), Identity);
+
+    public bool TryUnwrap([MaybeNullWhen(false)] out T result)
+    {
+        if (this is Okay<T>(var val))
+        {
+            result = val;
+            return true;
+        }
+
+        result = default;
+        return false;
+    }
+
+    public bool TryUnwrapError([MaybeNullWhen(false)] out E result)
+    {
+        if (this is Fail<E>(var err))
+        {
+            result = err;
+            return true;
+        }
+
+        result = default;
+        return false;
+    }
+
+    public T UnwrapOr(T fallback) => Match(Identity, fallback);
+    public T UnwrapOrElse(Func<E, T> fallback) => Match(Identity, fallback);
+    public T UnwrapOrElse(Func<T> fallback) => UnwrapOrElse(_ => fallback());
+    public E UnwrapErrorOr(E fallback) => IsFail ? UnwrapError() : fallback;
+    public E UnwrapErrorOrElse(Func<T, E> fallback) => Match(fallback, Identity);
+    public E UnwrapErrorOrElse(Func<E> fallback) => Match(_ => fallback(), Identity);
+
+#pragma warning disable CS8620 // Argument cannot be used for parameter due to differences in the nullability of reference types.
+    // A potential null return is an understood part of the method's contract
+    public T? UnwrapOrDefault() => UnwrapOr(default);
+    public E? UnwrapErrorOrDefault() => UnwrapErrorOr(default);
+#pragma warning restore CS8620 // Argument cannot be used for parameter due to differences in the nullability of reference types.
 
     TResult IMaybe<T>.Match<TResult>(Func<T, TResult> some, Func<TResult> none) => Match(some, _ => none());
 

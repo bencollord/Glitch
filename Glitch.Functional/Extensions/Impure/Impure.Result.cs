@@ -29,7 +29,7 @@ public static partial class ImpureExtensions
             self.IfOkay(action.ReturnVoid());
 
         public Unit Match(Action<T> okay, Action fail) =>
-            self.Match(okay.Return(), fail.Return());
+            self.Match(okay.Return(), _ => fail.Return()());
 
         public Unit Match(Action<T> okay, Action<E> fail) =>
             self.Match(okay.Return(), fail.Return());
