@@ -9,7 +9,7 @@ namespace Glitch.Functional;
 /// where the failure case is <see cref="Option.None"/>.
 /// </summary>
 /// <typeparam name="T"></typeparam>
-public readonly union Option<T>(Just<T>, Nothing)
+public readonly union Option<T>(Nothing, Just<T>)
     : IEquatable<Option<T>>,
       IComparable<Option<T>>,
       IMaybe<T>
