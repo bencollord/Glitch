@@ -1,4 +1,5 @@
 using Glitch.Functional.Parsing.Input;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Glitch.Functional.Parsing.Results;
 
@@ -24,6 +25,31 @@ public static class ParseResult
 
     extension<TToken, T>(IParseResult<TToken, T> source)
     {
+        public bool IsOkay([NotNullWhen(true)] out T? value)
+        {
+            if (source.IsOkay)
+            {
+                value = source.Unwrap()!;
+                return true;
+            }
+
+            value = default; 
+            return false;
+        }
+
+        public bool IsFail([NotNullWhen(true)] out ParseError? error)
+        {
+            if (source.IsFail)
+            {
+
+                error = source.UnwrapError();
+                return true;
+            }
+
+            error = default;
+            return false;
+        }
+
         public IParseResult<TToken, TResult> Select<TResult>(Func<T, TResult> map)
         {
             return source.Match(okay: v => Okay(map(v), source.Remaining),
