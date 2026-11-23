@@ -2,7 +2,7 @@ using Glitch.Functional;
 
 namespace Glitch.Functional.Optics;
 
-public record Prism<TFocus, TValue>
+public readonly record struct Prism<TFocus, TValue>
 {
     private readonly Func<TFocus, Option<TValue>> get;
     private readonly Func<TFocus, TValue, TFocus> set;
@@ -44,15 +44,29 @@ public record Prism<TFocus, TValue>
 
     public TFocus Set(TFocus focus, TValue value) => set(focus, value);
 
-    public Func<TValue, TFocus> Set(TFocus focus) => v => Set(focus, v);
+    public Func<TValue, TFocus> Set(TFocus focus)
+    {
+        var self = this;
+        return v => self.Set(focus, v);
+    }
 
-    public Func<TFocus, TFocus> Set(TValue value) => f => Set(f, value);
+    public Func<TFocus, TFocus> Set(TValue value)
+    {
+        var self = this;
+        return f => self.Set(f, value);
+    }
 
     public Func<TFocus, TFocus> Update(Func<TValue, TValue> update)
-        => focus => Update(focus, update);
+    {
+        var self = this;
+        return focus => self.Update(focus, update);
+    }
 
     public TFocus Update(TFocus focus, Func<TValue, TValue> update)
-        => Get(focus).Select(old => Set(focus, update(old))).IfNone(focus);
+    {
+        var self = this;
+        return Get(focus).Select(old => self.Set(focus, update(old))).IfNone(focus);
+    }
 
     public Prism<TFocus, TDeeper> Compose<TDeeper>(Func<TValue, TDeeper> get, Func<TValue, TDeeper, TValue> set)
         => Compose(get.Then(Option.Some), set);
@@ -64,8 +78,11 @@ public record Prism<TFocus, TValue>
         => Compose((Prism<TValue, TDeeper>)lens);
 
     public Prism<TFocus, TDeeper> Compose<TDeeper>(Prism<TValue, TDeeper> next)
-        => new(focus => Get(focus).AndThen(next.Get),
-              (focus, deeper) => Update(focus, next.Set(deeper)));
+    {
+        var self = this;
+        return new(focus => self.Get(focus).AndThen(next.Get),
+                  (focus, deeper) => self.Update(focus, next.Set(deeper)));
+    }
 
     public static implicit operator Prism<TFocus, TValue>(Lens<TFocus, TValue> lens)
         => new(f => Option.Some(lens.Get(f)), lens.Set);

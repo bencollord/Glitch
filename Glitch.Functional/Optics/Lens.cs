@@ -1,6 +1,6 @@
 namespace Glitch.Functional.Optics;
 
-public record Lens<TFocus, TValue>
+public readonly record struct Lens<TFocus, TValue>
 {
     private readonly Func<TFocus, TValue> getter;
     private readonly Func<TFocus, TValue, TFocus> setter;
@@ -38,11 +38,23 @@ public record Lens<TFocus, TValue>
 
     public TFocus Set(TFocus focus, TValue value) => setter(focus, value);
 
-    public Func<TFocus, TFocus> Set(TValue value) => focus => Set(focus, value);
+    public Func<TFocus, TFocus> Set(TValue value)
+    {
+        var self = this;
+        return focus => self.Set(focus, value);
+    }
 
-    public Func<TValue, TFocus> Set(TFocus focus) => value => Set(focus, value);
+    public Func<TValue, TFocus> Set(TFocus focus)
+    {
+        var self = this;
+        return value => self.Set(focus, value);
+    }
 
-    public Func<TFocus, TFocus> Update(Func<TValue, TValue> update) => focus => Set(focus, update(Get(focus)));
+    public Func<TFocus, TFocus> Update(Func<TValue, TValue> update)
+    {
+        var self = this;
+        return focus => self.Set(focus, update(self.Get(focus)));
+    }
 
     public TFocus Update(TFocus focus, Func<TValue, TValue> update) => Set(focus, update(Get(focus)));
 
@@ -50,9 +62,15 @@ public record Lens<TFocus, TValue>
         => Compose(new Lens<TValue, TDeeper>(get, set));
 
     public Lens<TFocus, TDeeper> Compose<TDeeper>(Lens<TValue, TDeeper> other)
-        => new(f => other.Get(Get(f)),
-               (f, v) => Set(f, other.Set(Get(f), v)));
+    {
+        var self = this;
+        return new(f => other.Get(self.Get(f)),
+                   (f, v) => self.Set(f, other.Set(self.Get(f), v)));
+    }
 
     public Prism<TFocus, TDeeper> Compose<TDeeper>(Prism<TValue, TDeeper> prism)
-        => Prism.New<TFocus, TValue>(f => Option.Some(Get(f)), Set).Compose(prism);
+    {
+        var self = this;
+        return Prism.New<TFocus, TValue>(f => Option.Some(self.Get(f)), Set).Compose(prism);
+    }
 }
