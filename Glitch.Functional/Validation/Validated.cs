@@ -1,3 +1,4 @@
+using Glitch.Functional.Errors;
 using System.Collections.Immutable;
 
 namespace Glitch.Functional.Validation;
@@ -147,7 +148,7 @@ public readonly union Validated<T, E>(Okay<T>, Fail<ImmutableArray<E>>) : IResul
         this switch
         {
             Okay<T> ok => ok,
-            Fail<ImmutableArray<E>>(var err) => other(err)
+            Fail<ImmutableArray<E>>(var err) => Or(other(err))
         };
 
     /// <summary>
@@ -309,6 +310,13 @@ public readonly union Validated<T, E>(Okay<T>, Fail<ImmutableArray<E>>) : IResul
         {
             Okay<T>(var val) => val,
             Fail<ImmutableArray<E>>(var errs) => throw new ValidationException(errs.Select(x => Option.Maybe(x!.ToString())).Somes())
+        };
+
+    public ImmutableArray<E> UnwrapError() =>
+        this switch
+        {
+            Okay<T>(var val) => Error.BadUnwrap(val).Throw<ImmutableArray<E>>(),
+            Fail<ImmutableArray<E>>(var errs) => errs
         };
 
     public static bool operator true(Validated<T, E> result) => result.IsOkay;

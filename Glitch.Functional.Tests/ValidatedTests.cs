@@ -35,8 +35,7 @@ public class ValidatedTests
         var result = left.And(right);
 
         // Assert
-        result.Should().BeOfType<Fail<ImmutableArray<string>>>()
-              .Which.Error.Should()
+        result.UnwrapError().Should()
               .BeEquivalentTo(["Left failed", "Right failed"]);
     }
 
@@ -51,8 +50,7 @@ public class ValidatedTests
         var result = left.And(right);
 
         // Assert
-        result.Should().BeOfType<Fail<ImmutableArray<string>>>()
-              .Which.Error.Should()
+        result.UnwrapError().Should()
               .BeEquivalentTo(["Right failed"]);
     }
 
@@ -67,8 +65,7 @@ public class ValidatedTests
         var result = left.And(right);
 
         // Assert
-        result.Should().BeOfType<Fail<ImmutableArray<string>>>()
-              .Which.Error.Should()
+        result.UnwrapError().Should()
               .BeEquivalentTo(["Left failed"]);
     }
 
@@ -83,9 +80,7 @@ public class ValidatedTests
         var result = left.And(right);
 
         // Assert
-        result.Should().BeOfType<Okay<int>>()
-              .Which.Value.Should()
-              .Be(44);
+        result.Unwrap().Should().Be(44);
     }
 
     [Fact]
@@ -99,13 +94,12 @@ public class ValidatedTests
         var result = left.Or(right);
 
         // Assert
-        result.Should().BeOfType<Fail<ImmutableArray<string>>>()
-              .Which.Error.Should()
+        result.UnwrapError().Should()
               .BeEquivalentTo(["Left failed", "Right failed"]);
     }
 
     [Fact]
-    public void OrElse_FunctionFails_ShouldHaveBothErrors()
+    public void OrElse_Failed_FunctionFails_ShouldHaveBothErrors()
     {
         // Arrange
         var left = Fail<int, string>("Left failed");
@@ -114,8 +108,7 @@ public class ValidatedTests
         var result = left.OrElse(e => Fail<int, string>("Right failed"));
 
         // Assert
-        result.Should().BeOfType<Fail<ImmutableArray<string>>>()
-              .Which.Error.Should()
+        result.UnwrapError().Should()
               .BeEquivalentTo(["Left failed", "Right failed"]);
     }
 
@@ -136,8 +129,7 @@ public class ValidatedTests
         result.IsFail.Should().BeTrue();
         result.IsOkay.Should().BeFalse();
 
-        result.Should().BeOfType<Fail<ImmutableArray<string>>>()
-              .Which.Error.Should()
+        result.UnwrapError().Should()
               .BeEquivalentTo(["Left failed", "Right failed"]);
     }
 }
