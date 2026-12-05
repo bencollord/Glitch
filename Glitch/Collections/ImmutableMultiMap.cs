@@ -57,6 +57,18 @@ public partial class ImmutableMultiMap<TKey, TValue> : IImmutableMultiMap<TKey, 
         return new(dict);
     }
 
+    public ImmutableMultiMap<TKey, TValue> AddRange(IEnumerable<KeyValuePair<TKey, TValue>> entries)
+    {
+        var builder = ToBuilder();
+
+        foreach (var entry in entries)
+        {
+            builder.Add(entry);
+        }
+
+        return builder.ToImmutable();
+    }
+
     public ImmutableMultiMap<TKey, TValue> Clear() => new(dictionary.Clear());
 
     public bool ContainsKey(TKey key) => dictionary.ContainsKey(key);
